@@ -1,6 +1,5 @@
-
 #!/bin/bash
-set -e
+set -euo pipefail
 
 echo "=== Seafile локальная установка ==="
 
@@ -16,14 +15,25 @@ if ! command -v docker-compose &> /dev/null; then
     apt-get install -y docker-compose
 fi
 
-# Если нет .env, создаём из примера
+# Если нет .env, создаём из примера и выходим: в .env.example лежат дефолтные
+# пароли, поднимать с ними сервер нельзя
 if [ ! -f .env ]; then
     echo "Файл .env не найден, создаём из .env.example"
+    umask 077
     cp .env.example .env
+    echo "Откройте .env и задайте свои LOCAL_IP, SEAFILE_ADMIN_EMAIL, SEAFILE_ADMIN_PASSWORD и DB_ROOT_PASSWD,"
+    echo "затем запустите ./install.sh снова."
+    exit 1
 fi
 
 # Загружаем переменные
-source .env
+. ./.env
+
+# защита от запуска с паролями из .env.example
+if [ "${SEAFILE_ADMIN_PASSWORD}" = "ChangeMe123" ] || [ "${DB_ROOT_PASSWD}" = "secret_db_root" ]; then
+    echo "❌ В .env остались пароли из .env.example. Замените их и запустите снова."
+    exit 1
+fi
 
 # Создание docker-compose.yml
 cat > docker-compose.yml <<EOF
@@ -38,11 +48,11 @@ services:
     restart: always
 
   memcached:
-    image: memcached:alpine
+    image: memcached:1.6-alpine
     restart: always
 
   seafile:
-    image: seafileltd/seafile-mc:latest # docker.io/seafileltd/seafile:latest  # https://hub.docker.com/r/seafileltd/seafile
+    image: seafileltd/seafile-mc:12.0.14  # https://hub.docker.com/r/seafileltd/seafile-mc
     container_name: seafile
     ports:
       - "80:80"

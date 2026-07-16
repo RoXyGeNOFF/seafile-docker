@@ -20,6 +20,12 @@ chmod +x install.sh
 
 ## ✨ Стек
 
-- Seafile CE (latest)
-- MariaDB
-- Memcached
+- Seafile CE 12 (`seafileltd/seafile-mc:12.0.14`)
+- MariaDB 10.11
+- Memcached 1.6
+
+## ⚠️ Внимание
+
+Вариант работает по HTTP без шифрования — пароли и файлы идут по сети открытым текстом.
+Только для доверенной локальной сети. Пароли из `.env.example` нужно заменить: с ними
+скрипт не запустится.

@@ -1,0 +1,12 @@
+# Временный конфиг только для ACME-валидации: нужен, чтобы nginx поднялся
+# ДО выпуска сертификата (SSL-конфиг падает, пока нет fullchain.pem).
+# install.sh подменяет его на seafile.conf.template после выпуска сертификата.
+server {
+    listen 80;
+    server_name ${SEAFILE_SERVER_HOSTNAME};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / { return 404; }
+}

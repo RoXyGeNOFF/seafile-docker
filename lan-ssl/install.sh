@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BOLD=$(tput bold || true); GREEN=$(tput setaf 2 || true); RESET=$(tput sgr0 || true)
+BOLD=$(tput bold || true); GREEN=$(tput setaf 2 || true); YELLOW=$(tput setaf 3 || true); RESET=$(tput sgr0 || true)
 
 require() { command -v "$1" >/dev/null 2>&1 || { echo "❌ Требуется $1"; exit 1; }; }
 require docker
@@ -9,7 +9,7 @@ require openssl
 
 read -rp "IP сервера в LAN: " LOCAL_IP
 read -rp "Admin email [admin@${LOCAL_IP}]: " ADMIN_EMAIL; ADMIN_EMAIL=${ADMIN_EMAIL:-admin@${LOCAL_IP}}
-read -rp "Admin пароль (пусто = автоген): " ADMIN_PASS; [ -z "$ADMIN_PASS" ] && ADMIN_PASS=$(openssl rand -base64 12) && echo "Сгенерирован пароль: ${ADMIN_PASS}"
+read -rsp "Admin пароль (пусто = автоген): " ADMIN_PASS; echo; [ -z "$ADMIN_PASS" ] && ADMIN_PASS=$(openssl rand -base64 12)
 read -rp "Каталог данных [/opt/seafile-data]: " DATA_DIR; DATA_DIR=${DATA_DIR:-/opt/seafile-data}
 
 MYSQL_ROOT_PASSWORD=$(openssl rand -base64 18)
@@ -18,6 +18,9 @@ REDIS_PASSWORD=$(openssl rand -base64 18)
 JWT_KEY=$(openssl rand -hex 40)
 
 mkdir -p "${DATA_DIR}/seafile" "${DATA_DIR}/mysql" "./nginx/certs"
+
+# приватный ключ и .env (root-пароль БД, пароль Redis, JWT-ключ) — только для владельца
+umask 077
 
 # self-signed SSL
 if [ ! -f "./nginx/certs/seafile.key" ]; then
@@ -48,6 +51,7 @@ docker compose up -d
 echo -e "\n${GREEN}${BOLD}Seafile (LAN SSL) поднят.${RESET} Откройте: https://${LOCAL_IP}/"
 echo "Admin: ${ADMIN_EMAIL}"
 echo "Pass:  ${ADMIN_PASS}"
+echo "${YELLOW}Пароль показан один раз — сохраните его и очистите скроллбэк терминала.${RESET}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "${ROOT_DIR}/scripts/show_image.sh" "${ROOT_DIR}/assets/donate_qr.png" "USDT (TRC20): TDb2rmYkYGoX2o322JmPR12oAUJbkgtaWg"

@@ -33,7 +33,7 @@ services:
  #   restart: unless-stopped
 
   seafile:
-    image: seafileltd/seafile-mc:latest  # https://hub.docker.com/r/seafileltd/seafile
+    image: seafileltd/seafile-mc:12.0.14  # https://hub.docker.com/r/seafileltd/seafile-mc
     container_name: seafile
     depends_on: [ db, redis,] # elasticsearch ]
     environment:
@@ -41,6 +41,8 @@ services:
       - SEAFILE_MYSQL_DB_PORT=3306
       - SEAFILE_MYSQL_DB_USER=seafile
       - SEAFILE_MYSQL_DB_PASSWORD=${SEAFILE_DB_PASSWORD}
+      # без root-пароля первичная инициализация не создаст пользователя seafile и три БД
+      - INIT_SEAFILE_MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
       - SEAFILE_MYSQL_DB_CCNET_DB_NAME=ccnet_db
       - SEAFILE_MYSQL_DB_SEAFILE_DB_NAME=seafile_db
       - SEAFILE_MYSQL_DB_SEAHUB_DB_NAME=seahub_db
