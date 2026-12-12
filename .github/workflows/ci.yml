@@ -33,7 +33,7 @@ jobs:
           MODE: ${{ matrix.mode }}
           PORT: ${{ matrix.port }}
           ADMIN_EMAIL: admin@example.com
-        run: sudo -E ./install.sh
+        run: sudo MODE="$MODE" PORT="$PORT" ADMIN_EMAIL="$ADMIN_EMAIL" ./install.sh
       - run: sudo ./tests/e2e.sh upload
       - name: Бэкап, потеря всех данных, восстановление
         run: |

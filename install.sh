@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Установка Seafile. Повторный запуск применяет .env и ничего не генерирует заново.
 #
-# Без вопросов: MODE=lan-https HOST=192.168.1.10 ADMIN_EMAIL=me@example.com ./install.sh
+# Без вопросов: sudo MODE=lan-https HOST=192.168.1.10 ADMIN_EMAIL=me@example.com ./install.sh
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
