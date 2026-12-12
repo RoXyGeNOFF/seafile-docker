@@ -1,0 +1,67 @@
+name: seafile
+
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MARIADB_AUTO_UPGRADE: 1
+    volumes:
+      - ${DATA_DIR}/mysql:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      retries: 60
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    # Пароль приходит через stdin: в аргументах процесса его было бы видно в ps
+    command: [sh, -c, 'echo "requirepass $$REDIS_PASSWORD" | exec redis-server -']
+    restart: unless-stopped
+
+  seafile:
+    # Мажорную версию меняйте осознанно: миграция базы необратима
+    image: seafileltd/seafile-mc:12.0.14
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    environment:
+      SEAFILE_MYSQL_DB_HOST: db
+      SEAFILE_MYSQL_DB_USER: seafile
+      SEAFILE_MYSQL_DB_PASSWORD: ${SEAFILE_DB_PASSWORD}
+      # Без него первый запуск не создаст пользователя seafile и три базы
+      INIT_SEAFILE_MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SEAFILE_MYSQL_DB_CCNET_DB_NAME: ccnet_db
+      SEAFILE_MYSQL_DB_SEAFILE_DB_NAME: seafile_db
+      SEAFILE_MYSQL_DB_SEAHUB_DB_NAME: seahub_db
+      CACHE_PROVIDER: redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      # Вместе с портом, если он нестандартный: из этого адреса строятся ссылки
+      SEAFILE_SERVER_HOSTNAME: ${SEAFILE_SERVER_HOSTNAME}
+      SEAFILE_SERVER_PROTOCOL: ${SEAFILE_SERVER_PROTOCOL}
+      TIME_ZONE: ${TIME_ZONE}
+      INIT_SEAFILE_ADMIN_EMAIL: ${ADMIN_EMAIL}
+      INIT_SEAFILE_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    volumes:
+      - ${DATA_DIR}/seafile:/shared
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on: [seafile]
+    environment:
+      SITE: ${SITE}
+      SITE_HOST: ${SITE_HOST}
+      TLS: ${TLS}
+    ports:
+      - "${PORT}:${CADDY_PORT}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${DATA_DIR}/caddy:/data
+    restart: unless-stopped

@@ -1,0 +1,9 @@
+{
+	# Клиент, который открывает сайт по IP, не передаёт имя сервера
+	default_sni {$SITE_HOST}
+}
+
+{$SITE} {
+	{$TLS}
+	reverse_proxy seafile:80
+}

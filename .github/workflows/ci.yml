@@ -1,0 +1,46 @@
+name: CI
+on:
+  push:
+    branches: [main, rework]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: shellcheck -e SC2016 ./*.sh tests/*.sh
+      - name: Конфиг для домена
+        run: |
+          docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -e SITE=https://seafile.example.com -e SITE_HOST=seafile.example.com -e TLS= \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: lan-https, port: 443}
+          - {mode: lan-https, port: 8443}
+          - {mode: lan-http, port: 8088}
+    name: ${{ matrix.mode }} на порту ${{ matrix.port }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Установка
+        env:
+          MODE: ${{ matrix.mode }}
+          PORT: ${{ matrix.port }}
+          ADMIN_EMAIL: admin@example.com
+        run: sudo -E ./install.sh
+      - run: sudo ./tests/e2e.sh upload
+      - name: Бэкап, потеря всех данных, восстановление
+        run: |
+          sudo ./backup.sh /tmp/backups
+          sudo docker compose down -v
+          sudo rm -rf /opt/seafile-data .env
+          sudo ./restore.sh "$(sudo find /tmp/backups -name '*.tar.gz')"
+          sudo ./tests/e2e.sh verify
+      - if: failure()
+        run: sudo docker compose ps -a; sudo docker compose logs --tail 60

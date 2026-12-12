@@ -1,8 +1,3 @@
-# секреты и данные, генерируемые install.sh
 .env
-nginx/certs/
-certbot/
-production/nginx/templates/
-lan-http/docker-compose.yml
-lan-http/seafile-data/
-lan-http/seafile-mysql/
+.env.before-restore-*
+.DS_Store
