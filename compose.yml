@@ -9,7 +9,8 @@ services:
     volumes:
       - ${DATA_DIR}/mysql:/var/lib/mysql
     healthcheck:
-      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      # По TCP: пока идёт первичная инициализация, база слушает только сокет
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mariadb -h127.0.0.1 -uroot -e "select 1"']
       interval: 5s
       retries: 60
     restart: unless-stopped

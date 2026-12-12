@@ -43,4 +43,4 @@ jobs:
           sudo ./restore.sh "$(sudo find /tmp/backups -name '*.tar.gz')"
           sudo ./tests/e2e.sh verify
       - if: failure()
-        run: sudo docker compose ps -a; sudo docker compose logs --tail 60
+        run: sudo docker compose ps -a; sudo docker compose logs --tail 60; exit 1
