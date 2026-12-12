@@ -25,7 +25,7 @@ services:
 
   seafile:
     # Мажорную версию меняйте осознанно: миграция базы необратима
-    image: seafileltd/seafile-mc:12.0.14
+    image: seafileltd/seafile-mc:13.0.32
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_started}
@@ -47,6 +47,8 @@ services:
       SEAFILE_SERVER_HOSTNAME: ${SEAFILE_SERVER_HOSTNAME}
       SEAFILE_SERVER_PROTOCOL: ${SEAFILE_SERVER_PROTOCOL}
       TIME_ZONE: ${TIME_ZONE}
+      # SeaDoc — отдельный сервер документов, в этот стек он не входит
+      ENABLE_SEADOC: 'false'
       INIT_SEAFILE_ADMIN_EMAIL: ${ADMIN_EMAIL}
       INIT_SEAFILE_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
     volumes:
